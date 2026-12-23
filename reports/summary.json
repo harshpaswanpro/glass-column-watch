@@ -1,0 +1,310 @@
+{
+  "sensors": [
+    "T701",
+    "T702",
+    "T703",
+    "T704",
+    "T706",
+    "T708",
+    "T709",
+    "T711",
+    "T712",
+    "T705",
+    "FT703",
+    "FT704",
+    "PDI701",
+    "PDI702",
+    "PY23",
+    "FYI702"
+  ],
+  "runs": 119,
+  "normal": 38,
+  "points": 50,
+  "seconds": 693790,
+  "ours": {
+    "faults": 157,
+    "caught": 82,
+    "share": 0.5223,
+    "wait": 50.0,
+    "false": 50,
+    "hours": 88.6306,
+    "false_per_hour": 0.5641,
+    "after_per_hour": 0.2479,
+    "luck": 15.0321
+  },
+  "plain": {
+    "faults": 157,
+    "caught": 47,
+    "share": 0.2994,
+    "wait": 70.0,
+    "false": 74,
+    "hours": 88.6306,
+    "false_per_hour": 0.8349,
+    "after_per_hour": 1.2777,
+    "luck": 20.6098
+  },
+  "splits": [
+    {
+      "seed": 2,
+      "caught": 77,
+      "false_per_hour": 0.5077
+    },
+    {
+      "seed": 3,
+      "caught": 86,
+      "false_per_hour": 0.6318
+    },
+    {
+      "seed": 4,
+      "caught": 70,
+      "false_per_hour": 0.5303
+    },
+    {
+      "seed": 5,
+      "caught": 67,
+      "false_per_hour": 0.5754
+    },
+    {
+      "seed": 6,
+      "caught": 72,
+      "false_per_hour": 0.6093
+    }
+  ],
+  "runs_with_fault": 79,
+  "runs_caught": 56,
+  "curve": [
+    {
+      "limit": 0.8,
+      "faults": 157,
+      "caught": 115,
+      "share": 0.7325,
+      "wait": 40.0,
+      "false": 262,
+      "hours": 88.6306,
+      "false_per_hour": 2.9561,
+      "after_per_hour": 2.5364
+    },
+    {
+      "limit": 1.0,
+      "faults": 157,
+      "caught": 105,
+      "share": 0.6688,
+      "wait": 50.0,
+      "false": 151,
+      "hours": 88.6306,
+      "false_per_hour": 1.7037,
+      "after_per_hour": 1.6973
+    },
+    {
+      "limit": 1.2,
+      "faults": 157,
+      "caught": 96,
+      "share": 0.6115,
+      "wait": 50.0,
+      "false": 99,
+      "hours": 88.6306,
+      "false_per_hour": 1.117,
+      "after_per_hour": 0.9154
+    },
+    {
+      "limit": 1.4,
+      "faults": 157,
+      "caught": 91,
+      "share": 0.5796,
+      "wait": 50.0,
+      "false": 66,
+      "hours": 88.6306,
+      "false_per_hour": 0.7447,
+      "after_per_hour": 0.534
+    },
+    {
+      "limit": 1.7,
+      "faults": 157,
+      "caught": 73,
+      "share": 0.465,
+      "wait": 50.0,
+      "false": 39,
+      "hours": 88.6306,
+      "false_per_hour": 0.44,
+      "after_per_hour": 0.2479
+    },
+    {
+      "limit": 2.0,
+      "faults": 157,
+      "caught": 70,
+      "share": 0.4459,
+      "wait": 50.0,
+      "false": 25,
+      "hours": 88.6306,
+      "false_per_hour": 0.2821,
+      "after_per_hour": 0.1335
+    },
+    {
+      "limit": 2.5,
+      "faults": 157,
+      "caught": 64,
+      "share": 0.4076,
+      "wait": 70.0,
+      "false": 15,
+      "hours": 88.6306,
+      "false_per_hour": 0.1692,
+      "after_per_hour": 0.0954
+    }
+  ],
+  "picked": [
+    {
+      "group": 0,
+      "recent": 6,
+      "before": 60,
+      "agree": 2,
+      "limit": 1.4
+    },
+    {
+      "group": 1,
+      "recent": 3,
+      "before": 60,
+      "agree": 2,
+      "limit": 1.7
+    },
+    {
+      "group": 2,
+      "recent": 3,
+      "before": 30,
+      "agree": 2,
+      "limit": 2.0
+    },
+    {
+      "group": 3,
+      "recent": 3,
+      "before": 30,
+      "agree": 2,
+      "limit": 1.7
+    },
+    {
+      "group": 4,
+      "recent": 6,
+      "before": 30,
+      "agree": 2,
+      "limit": 1.7
+    }
+  ],
+  "families": [
+    {
+      "family": "sensor",
+      "name": "Sensor giving false readings",
+      "faults": 8,
+      "runs": 4,
+      "caught": 7,
+      "wait": 20.0,
+      "first": 8,
+      "three": 8
+    },
+    {
+      "family": "foam",
+      "name": "Foam in the column",
+      "faults": 2,
+      "runs": 2,
+      "caught": 2,
+      "wait": 50.0,
+      "first": 2,
+      "three": 2
+    },
+    {
+      "family": "gas",
+      "name": "Gas leaking in",
+      "faults": 13,
+      "runs": 11,
+      "caught": 3,
+      "wait": 40.0,
+      "first": 4,
+      "three": 8
+    },
+    {
+      "family": "cooling",
+      "name": "Condenser cooling changed",
+      "faults": 7,
+      "runs": 5,
+      "caught": 4,
+      "wait": 55.0,
+      "first": 1,
+      "three": 4
+    },
+    {
+      "family": "pressure",
+      "name": "Vacuum pressure changed",
+      "faults": 6,
+      "runs": 6,
+      "caught": 6,
+      "wait": 25.0,
+      "first": 3,
+      "three": 5
+    },
+    {
+      "family": "level",
+      "name": "Boiler running dry",
+      "faults": 2,
+      "runs": 2,
+      "caught": 1,
+      "wait": 350.0,
+      "first": 0,
+      "three": 0
+    },
+    {
+      "family": "reflux",
+      "name": "Reflux changed",
+      "faults": 7,
+      "runs": 6,
+      "caught": 5,
+      "wait": 70.0,
+      "first": 1,
+      "three": 3
+    },
+    {
+      "family": "less_heat",
+      "name": "Less heat to the boiler",
+      "faults": 35,
+      "runs": 23,
+      "caught": 25,
+      "wait": 60.0,
+      "first": 25,
+      "three": 29
+    },
+    {
+      "family": "more_heat",
+      "name": "More heat to the boiler",
+      "faults": 8,
+      "runs": 6,
+      "caught": 6,
+      "wait": 45.0,
+      "first": 2,
+      "three": 4
+    },
+    {
+      "family": "drawn",
+      "name": "Liquid drawn off",
+      "faults": 7,
+      "runs": 3,
+      "caught": 0,
+      "wait": null,
+      "first": 5,
+      "three": 6
+    },
+    {
+      "family": "unknown",
+      "name": "Cause not recorded",
+      "faults": 62,
+      "runs": 33,
+      "caught": 23,
+      "wait": 60.0,
+      "first": 0,
+      "three": 0
+    }
+  ],
+  "causes": {
+    "faults": 95,
+    "first": 51,
+    "three": 69,
+    "always_first": 35,
+    "always_three": 56
+  }
+}
