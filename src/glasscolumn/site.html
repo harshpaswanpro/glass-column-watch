@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Glass Column Watch</title>
+<meta name="description" content="Take the night shift beside a real glass distillation column. Spot the fault before the detector does.">
+<style>
+:root{--ink:#f6efff;--soft:#bdb0d8;--line:#ffffff1f;--panel:#130c26e6;--amber:#ffb454;--rose:#ff6b9d;--blue:#86dcff;--night:#0a0618}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--night);color:var(--ink);font:15px/1.5 Bahnschrift,"DIN Alternate","Segoe UI",system-ui,sans-serif;overflow:hidden}
+canvas#gl{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;display:block}
+canvas#gl:active{cursor:grabbing}
+button{font:inherit;color:inherit;background:#ffffff12;border:1px solid var(--line);border-radius:10px;padding:8px 14px;cursor:pointer}
+button:hover{background:#ffffff22}
+button:focus-visible,a:focus-visible,summary:focus-visible,canvas:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+button[aria-pressed=true]{background:var(--ink);color:#1a1030}
+h1,h2,h3,p{margin:0}
+a{color:var(--blue)}
+#top{position:fixed;left:24px;top:20px;width:min(330px,calc(100vw - 460px));pointer-events:none}
+#top h1{font-size:30px;line-height:1.05;letter-spacing:-.01em}
+#top p{color:var(--soft);margin-top:8px}
+#views{position:fixed;left:24px;bottom:16px;display:flex;gap:8px;flex-wrap:wrap}
+#desk{position:fixed;right:16px;top:16px;bottom:16px;width:392px;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;overflow:auto}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+#clock{font-size:26px;font-variant-numeric:tabular-nums}
+#where{color:var(--soft);font-size:13px}
+#dots{display:flex;gap:5px}
+#dots i{width:14px;height:6px;border-radius:3px;background:#ffffff2b}
+#dots i.now{background:var(--ink)}#dots i.good{background:var(--amber)}#dots i.bad{background:var(--rose)}
+.gauge{display:grid;grid-template-columns:118px 1fr 66px;align-items:center;gap:8px;border-radius:8px;padding:2px 4px;min-height:0;flex:1 1 40px}
+.gauge b{font-weight:500;font-size:13px;line-height:1.2}
+.gauge canvas{width:100%;height:36px}
+.gauge span{text-align:right;font-variant-numeric:tabular-nums;font-size:14px}
+.gauge small{color:var(--soft)}
+.gauge.sign{background:#ff6b9d2e;box-shadow:inset 3px 0 var(--rose)}
+#alarm{background:linear-gradient(#ff7a55,#e33f5f);border:0;font-size:19px;font-weight:700;padding:14px;border-radius:14px;color:#fff;text-shadow:0 1px 2px #0006}
+#alarm:hover{filter:brightness(1.1)}
+#alarm:disabled{filter:grayscale(1) brightness(.6);cursor:default}
+#say{min-height:22px;color:var(--soft);font-size:14px}
+.tag{position:fixed;left:0;top:0;font-size:12px;padding:2px 8px;border-radius:9px;background:#0a0618b8;border:1px solid var(--line);white-space:nowrap;pointer-events:none;font-variant-numeric:tabular-nums}
+.tag.sign{background:var(--rose);color:#23040f;font-weight:700}
+#card,#sheet{position:fixed;background:#160e2cf5;border:1px solid #ffffff33;border-radius:20px;padding:24px;box-shadow:0 30px 90px #000a}
+#card{left:24px;top:50%;transform:translateY(-50%);width:min(400px,calc(100vw - 640px));min-width:300px;max-height:calc(100vh - 40px);overflow:auto}
+#card h2{font-size:25px;line-height:1.15;margin-bottom:10px}
+#card p{margin:8px 0;color:#ded3f2}
+#card .go{background:var(--amber);color:#241300;border:0;font-weight:700;padding:11px 20px;margin-top:10px}
+.pick{display:grid;gap:8px;margin-top:12px}
+.pick button{text-align:left;padding:11px 14px}
+.race{display:grid;grid-template-columns:96px 1fr 74px;gap:6px 10px;align-items:center;margin:14px 0;font-size:14px}
+.race div{height:12px;border-radius:4px;min-width:4px}
+#sheet{inset:16px;padding:0;overflow:auto;background:#160e2c;scrollbar-color:#5b4a86 transparent}
+#sheet .in{max-width:980px;margin:0 auto;padding:30px 28px 60px}
+#sheet h2{font-size:32px;line-height:1.1;margin-bottom:8px}
+#sheet h3{font-size:20px;margin:34px 0 6px}
+#sheet p,#sheet li{max-width:68ch;color:#ded3f2}
+#shut{position:sticky;top:12px;float:right;margin:12px;background:#2a1d4a}
+.big{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:18px;margin:24px 0}
+.big b{display:block;font-size:38px;line-height:1.1;color:var(--amber)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:8px}
+th,td{text-align:right;padding:6px 10px;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+pre{background:#0a0618;border-radius:10px;padding:14px;overflow:auto;font-size:12.5px;line-height:1.45}
+svg text{fill:var(--ink);font-size:13px}svg .s{fill:var(--soft)}
+#tip{position:fixed;pointer-events:none;background:#fff;color:#1a1030;border-radius:8px;padding:6px 10px;font-size:13px;z-index:9;max-width:260px}
+[hidden]{display:none!important}
+@media(max-width:820px){
+ #top{left:14px;top:10px;width:auto;right:14px}#top h1{font-size:20px}#top p{display:none}
+ #views{left:10px;right:10px;bottom:auto;top:40px;gap:4px;flex-wrap:nowrap}#views button{padding:5px 7px;font-size:12px;white-space:nowrap}
+ #desk{left:0;right:0;bottom:0;top:auto;width:auto;height:50vh;height:50dvh;border-radius:18px 18px 0 0;padding:10px 14px;gap:6px}
+ .gauge{grid-template-columns:104px 1fr 62px;flex:0 0 32px}.gauge canvas{height:28px}
+ #desk{overflow:hidden}#gauges{overflow-y:auto;gap:0}#say{flex:none;font-size:12.5px;line-height:1.3;min-height:0}#desk .row button{padding:5px 10px;font-size:13px}#alarm{padding:10px;flex:none}
+ #card{left:50%;top:auto;bottom:10px;transform:translateX(-50%);width:calc(100vw - 20px);max-height:82vh;padding:18px}
+ #sheet{inset:0;border-radius:0}#sheet .in{padding:24px 16px 50px}
+}
+</style>
+</head>
+<body>
+<canvas id="gl" tabindex="0" aria-label="A glass distillation column in three dimensions. Arrow keys turn the view."></canvas>
+<header id="top"><h1>Glass Column Watch</h1><p>A real distillation column, replayed from its own sensors. Something will go wrong. Spot it before the detector does.</p></header>
+<div id="tags" aria-hidden="true"></div>
+<nav id="views" aria-label="View">
+ <button id="walk" aria-pressed="true">Walk around</button><button id="ride" aria-pressed="false">Ride the vapour</button>
+ <button id="openResults">Results</button><button id="openHow">How it works</button>
+</nav>
+<section id="desk" aria-label="Control desk">
+ <div class="row"><div><div id="clock">--:--:--</div><div id="where"></div></div><div id="dots" aria-hidden="true"></div></div>
+ <div id="gauges"></div>
+ <div id="say" role="status"></div>
+ <div class="row"><button id="pause">Pause</button><button id="fast" aria-pressed="false">Twice as fast</button><button id="skip">Skip shift</button></div>
+ <button id="alarm">Sound the alarm</button>
+</section>
+<section id="card" role="dialog" aria-label="Shift" tabindex="-1"></section>
+<section id="sheet" role="dialog" aria-modal="true" aria-label="Results" tabindex="-1" hidden></section>
+<div id="tip" hidden></div>
+<script>
+const D=/*DATA*/null;
+"use strict";
+const $=s=>document.querySelector(s),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const calm=matchMedia("(prefers-reduced-motion: reduce)"),clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),mix=(a,b,t)=>a+(b-a)*t;
+const phone=()=>innerWidth<=820;
+// ---------- the plant: which sensor sits where ----------
+const GAUGES=[
+ {n:"Heating jacket",u:"°C",k:["T701"],r:12,d:0},
+ {n:"Boiling liquid",u:"°C",k:["T703"],r:2,d:1},
+ {n:"Column, bottom to top",u:"°C",k:["T709","T711","T712","T705"],r:4,d:1},
+ {n:"Pressure drop",u:"mbar",k:["PDI701"],r:.8,d:2},
+ {n:"Pressure at the top",u:"mbar",k:["PY23"],r:10,d:0},
+ {n:"Reflux sent back",u:"kg/h",k:["FT704"],r:.5,d:2},
+ {n:"Product drawn off",u:"kg/h",k:["FT703"],r:.5,d:2},
+ {n:"Reflux drum level",u:"mbar",k:["PDI702"],r:.8,d:1},
+ {n:"Cooling water",u:"1/s",k:["FYI702"],r:3,d:1}];
+const PLACE={T701:[-1.32,.55,.4,"Heating jacket"],T703:[1.15,1.15,.4,"Boiling liquid"],T709:[.5,2.45,0,"Below section 1"],T711:[.5,4.75,0,"Sections 1 and 2"],T712:[.5,7.05,0,"Sections 2 and 3"],T705:[.5,9.2,0,"Top of column"],PDI701:[-.55,6,0,"Pressure drop"],PY23:[-.75,10.6,0,"Top pressure"],FYI702:[-.8,11.7,0,"Cooling water"],PDI702:[2.15,9.1,0,"Reflux drum"],FT704:[1.3,8.35,0,"Reflux"],FT703:[2.95,6.4,0,"Product"]};
+const LINES=["#ff9a4d","#ff6b9d","#c98bff","#86dcff"];
+const boxes=GAUGES.map(g=>{const d=el("div","gauge"),b=el("b","",g.n),c=el("canvas"),s=el("span");d.append(b,c,s);$("#gauges").append(d);d.title=g.k.join(", ");return{...g,box:d,c,s}});
+Object.assign($("#gauges").style,{display:"flex",flexDirection:"column",gap:"2px",flex:"1 1 auto",minHeight:"0"});
+const tags=Object.fromEntries(Object.entries(PLACE).map(([k,p])=>{const t=el("div","tag");$("#tags").append(t);return[k,{t,p}]}));
+// ---------- WebGL ----------
+const cv=$("#gl"),gl=cv.getContext("webgl2",{alpha:false,antialias:true,preserveDrawingBuffer:false});
+const COMMON=`#version 300 es
+precision highp float;
+uniform float uTemp[5];uniform vec2 uSpan;uniform float uT;
+vec3 heat(float t){vec3 a=vec3(.20,.16,.75),b=vec3(.72,.18,.78),c=vec3(1.,.38,.30),d=vec3(1.,.80,.38);t=clamp(t,0.,1.);
+ return t<.34?mix(a,b,t/.34):t<.67?mix(b,c,(t-.34)/.33):mix(c,d,(t-.67)/.33);}
+float tempAt(float y){float v;if(y<2.45)v=mix(uTemp[0],uTemp[1],smoothstep(1.2,2.45,y));else if(y<4.75)v=mix(uTemp[1],uTemp[2],(y-2.45)/2.3);else if(y<7.05)v=mix(uTemp[2],uTemp[3],(y-4.75)/2.3);else v=mix(uTemp[3],uTemp[4],clamp((y-7.05)/2.15,0.,1.));
+ return (v-uSpan.x)/uSpan.y;}
+vec3 warm(float y){return heat(tempAt(y));}
+float hash(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5453);}
+`;
+const VS=COMMON+`layout(location=0)in vec3 aP;layout(location=1)in vec3 aN;layout(location=2)in vec2 aM;uniform mat4 uVP;out vec3 vP,vN;out vec2 vM;
+void main(){vP=aP;vN=aN;vM=aM;gl_Position=uVP*vec4(aP,1.);}`;
+const FS=COMMON+`in vec3 vP,vN;in vec2 vM;uniform vec3 uEye;uniform float uHeat;uniform float uIn;out vec4 o;
+void main(){vec3 n=normalize(vN),v=normalize(uEye-vP);if(dot(n,v)<0.)n=-n;float m=vM.x;vec3 c;
+ vec3 l=normalize(vec3(-.4,.8,.5));float dif=max(dot(n,l),0.),sp=pow(max(dot(reflect(-l,n),v),0.),40.);
+ float near=exp(-.42*length(vP.xz));vec3 lit=warm(clamp(vP.y,.4,10.))*near;
+ if(m<.5){ // bench and floor
+  float r=length(vP.xz);vec3 base=mix(vec3(.085,.055,.15),vec3(.03,.018,.07),smoothstep(2.,16.,r));
+  vec3 rd=reflect(-v,n);float t=-dot(vP.xz,rd.xz)/max(dot(rd.xz,rd.xz),1e-4);vec3 q=vP+rd*max(t,0.);float d=length(q.xz);
+  float g=smoothstep(1.,.0,d/(q.y<2.?1.15:.55))*step(0.,t)*smoothstep(12.,0.,q.y);
+  c=base+warm(clamp(q.y,.6,10.))*g*.38+warm(1.)*exp(-r*.75)*.5;
+  vec2 k=abs(fract(vP.xz*.5)-.5);c*=.86+.14*smoothstep(.0,.03,min(k.x,k.y));c=mix(c,vec3(.04,.024,.09),smoothstep(9.,26.,r));
+ }else if(m<1.5){ // steel
+  c=vec3(.30,.29,.40)*(.18+.6*dif)+sp*.7+lit*.9+pow(1.-abs(dot(n,v)),3.)*vec3(.25,.2,.45);
+ }else if(m<2.5){ // copper jacket, glowing with its own temperature
+  float w=.5+.5*sin(vP.y*42.);c=vec3(.42,.17,.09)*(.25+.7*dif)+sp*.4+vec3(1.,.30,.06)*uHeat*(.35+.65*w);
+ }else if(m<3.5){ // folded packing inside the column
+  float a=atan(vP.z,vP.x)*3.1831,y=vP.y*5.2;float z=abs(fract(a+y*.5)-.5),z2=abs(fract(a-y*.5)-.5);
+  float e=smoothstep(.10,.0,min(z,z2));float sec=fract((vP.y-2.55)/2.3);float gap=smoothstep(.0,.03,sec)*smoothstep(.98,.93,sec);
+  vec3 h=warm(vP.y);c=h*(.10+.75*e)*gap+h*.22+vec3(.9,.95,1.)*sp*.4*gap;
+  c*=mix(1.,.62+.38*sin(vP.y*3.-uT*3.),uIn);if(uIn>.5)c*=exp(-.16*distance(uEye,vP))*1.7;
+ }else if(m<4.5){ // boiling liquid
+  c=warm(.9)*(.34+.5*pow(1.-abs(dot(n,v)),2.))+sp*.5+.10*warm(1.)*sin(vP.x*9.+uT*3.)*sin(vP.z*8.-uT*2.4);
+ }else if(m<5.5){ // sensor collar
+  c=mix(vec3(.75,.72,.88)*(.3+.7*dif)+sp,vec3(1.,.25,.5)*(1.3+.5*sin(uT*7.)),vM.y);
+ }else if(m<6.5){ // cooling coil
+  c=vec3(.35,.75,1.)*(.25+.7*dif)+sp;
+ }else{ // clear product or reflux
+  c=warm(9.)*.35+vec3(.25,.45,.65)*(.4+.5*dif)+sp*.8;}
+ o=vec4(c,1.);}`;
+const GF=COMMON+`in vec3 vP,vN;in vec2 vM;uniform vec3 uEye;uniform float uIn;out vec4 o;
+void main(){vec3 n=normalize(vN),v=normalize(uEye-vP);float f=pow(1.-abs(dot(n,v)),2.6);vec3 r=reflect(-v,n);
+ float win=smoothstep(.86,.95,dot(r,normalize(vec3(-.65,.25,.75))))+.5*smoothstep(.93,.97,dot(r,normalize(vec3(.8,.1,.6))));
+ vec3 c=vec3(.70,.78,1.)*f*.75+win*vec3(1.,.96,.9)*.38+warm(clamp(vP.y,.6,10.))*(.03+.28*f);
+ o=vec4(c*(uIn>.5?.25:1.),1.);}`;
+const PV=COMMON+`layout(location=0)in vec4 aS;uniform mat4 uVP;uniform vec4 uPh;uniform float uPx,uFill,uIn;out vec4 vC;
+const float P=6.2831853;
+void main(){int id=gl_VertexID;vec3 p;vec3 c;float a,s;float g=aS.x*P;
+ if(id<3000){float h=fract(aS.y+uPh.x*(.6+.8*aS.z));p.y=1.45+h*8.6;float k=p.y<2.5?mix(.85,.30,smoothstep(1.45,2.5,p.y)):.31;
+  float w=g+sin(p.y*7.+aS.w*P)*.55+uPh.x*2.;p.xz=vec2(cos(w),sin(w))*k*sqrt(aS.w);c=warm(p.y);a=.55*smoothstep(0.,.08,h)*smoothstep(1.,.93,h);s=.075+.07*aS.z;}
+ else if(id<4100){float h=fract(aS.y+uPh.y*(.7+.6*aS.z));p.y=9.3-h*7.9;float w=g+sin(p.y*4.)*.5;float k=p.y<2.4?mix(.32,.2,(2.4-p.y)):.345;p.xz=vec2(cos(w),sin(w))*k;c=vec3(.62,.88,1.);a=.75*smoothstep(0.,.04,h)*smoothstep(1.,.96,h)*uFill;s=.05;}
+ else if(id<4700){float h=fract(aS.y+uPh.x*(1.+1.5*aS.z));p.y=.35+h*.98;float k=.9*sqrt(aS.w)*sin(clamp(p.y,.3,1.6)*1.5);p.xz=vec2(cos(g+h),sin(g+h))*k;c=warm(1.)+.25;a=.6;s=.03+.05*h;}
+ else if(id<5200){float h=fract(aS.y+uPh.w*(.8+.2*aS.z));p.y=10.3+h*1.35;float w=h*P*5.;p.xz=vec2(cos(w),sin(w))*.40;c=vec3(.35,.80,1.);a=.8;s=.06;}
+ else if(id<5420){float h=fract(aS.y+uPh.z);vec3 A=vec3(2.35,8.45,0.),B=vec3(2.6,7.4,0.),C=vec3(2.6,4.3,0.);p=h<.3?mix(A,B,h/.3):mix(B,C,(h-.3)/.7);p.xz+=(aS.zw-.5)*.07;c=vec3(1.,.86,.6);a=.85*step(.0005,uPh.z);s=.05;}
+ else{p=vec3(cos(g)*(2.+13.*aS.y),aS.z*13.,sin(g)*(2.+13.*aS.y));p.y+=sin(uT*.2+aS.w*P)*.4;c=mix(vec3(.5,.35,.9),vec3(1.,.6,.4),aS.w);a=.16*(1.-uIn);s=.05+.10*aS.w;}
+ gl_Position=uVP*vec4(p,1.);float d=gl_Position.w;gl_PointSize=clamp(s*uPx/max(d,.1),1.,uIn>.5?34.:26.);if(d<.12)a=0.;vC=vec4(c,a*(uIn>.5?.6:1.));}`;
+const PF=`#version 300 es
+precision highp float;in vec4 vC;out vec4 o;void main(){float r=length(gl_PointCoord-.5)*2.;float a=smoothstep(1.,.0,r);o=vec4(vC.rgb*vC.a*(a*a+.5*smoothstep(.35,.0,r)),1.);}`;
+const BV=`#version 300 es
+out vec2 u;void main(){u=vec2(gl_VertexID&1,gl_VertexID>>1)*2.;gl_Position=vec4(u*2.-1.,.9999,1.);}`;
+const BF=COMMON+`in vec2 u;uniform vec2 uLook;uniform float uIn;uniform float uAsp;out vec4 o;
+void main(){vec2 p=vec2((u.x-.5)*uAsp,u.y-.5);vec3 c=mix(vec3(.055,.032,.115),vec3(.022,.012,.06),clamp(u.y+.1,0.,1.));
+ // a night window behind the column, with the lights of a plant outside
+ vec2 w=p*2.3+vec2(uLook.x*2.4,-uLook.y*1.6+.1);vec2 q=vec2(fract(w.x/6.283*2.)*3.14-1.57,w.y);
+ float fr=smoothstep(1.02,1.,abs(q.x))*smoothstep(.98,.96,abs(q.y-.25));
+ vec3 sky=mix(vec3(.16,.06,.24),vec3(.03,.03,.14),clamp(q.y*.7+.5,0.,1.));
+ for(int i=0;i<16;i++){float f=float(i);vec2 b=vec2(hash(vec2(f,1.))*2.-1.,hash(vec2(f,2.))*.65-.65);float r=.03+.05*hash(vec2(f,3.));float d=length(q-b);
+  vec3 h=mix(vec3(1.,.62,.25),vec3(.4,.75,1.),step(.68,hash(vec2(f,4.))));sky+=h*(.32*smoothstep(r,r*.82,d)+.14*smoothstep(r*3.,0.,d))*(.8+.2*sin(uT*.7+f));}
+ float bar=smoothstep(.02,.012,abs(q.x))+smoothstep(.02,.012,abs(q.y-.3));sky*=1.-clamp(bar,0.,1.)*.9;
+ c+=sky*fr*.75;o=vec4(uIn>.5?warm(9.)*.12:c,1.);}`;
+function prog(v,f){const p=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]]){const h=gl.createShader(t);gl.shaderSource(h,s);gl.compileShader(h);if(!gl.getShaderParameter(h,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(h));gl.attachShader(p,h)}
+ gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));const u={};for(let i=0;i<gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i++){const n=gl.getActiveUniform(p,i).name;u[n.replace("[0]","")]=gl.getUniformLocation(p,n)}return{p,u}}
+// ---------- shapes ----------
+function lathe(out,prof,m,seg=48,cx=0,cz=0,tag=0){for(let i=0;i<prof.length-1;i++){const[r0,y0]=prof[i],[r1,y1]=prof[i+1],L=Math.hypot(r1-r0,y1-y0)||1,nr=(y1-y0)/L,ny=-(r1-r0)/L;
+ for(let j=0;j<seg;j++){const a=j/seg*Math.PI*2,b=(j+1)/seg*Math.PI*2,V=(r,y,t)=>[cx+Math.cos(t)*r,y,cz+Math.sin(t)*r,Math.cos(t)*nr,ny,Math.sin(t)*nr,m,tag];
+ out.push(...V(r0,y0,a),...V(r1,y1,a),...V(r1,y1,b),...V(r0,y0,a),...V(r1,y1,b),...V(r0,y0,b))}}}
+function tube(out,pts,r,m,seg=10){for(let i=0;i<pts.length-1;i++){const A=pts[i],B=pts[i+1],d=norm(sub(B,A)),u=norm(cross(d,Math.abs(d[1])>.9?[1,0,0]:[0,1,0])),w=cross(d,u);
+ for(let j=0;j<seg;j++){const V=(P,t)=>{const n=[0,1,2].map(k=>u[k]*Math.cos(t)+w[k]*Math.sin(t));return[P[0]+n[0]*r,P[1]+n[1]*r,P[2]+n[2]*r,...n,m,0]},a=j/seg*Math.PI*2,b=(j+1)/seg*Math.PI*2;
+ out.push(...V(A,a),...V(B,a),...V(B,b),...V(A,a),...V(B,b),...V(A,b))}}}
+const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],norm=a=>{const l=Math.hypot(...a)||1;return a.map(x=>x/l)};
+const flask=(r,top)=>{const p=[];for(let i=0;i<=18;i++){const a=-Math.PI/2+i/18*(Math.PI/2+1.13);p.push([Math.cos(a)*r,1.12+Math.sin(a)*1])}p.push(...top);return p};
+const solid=[],glass=[],inner=[];
+{const g=26;solid.push(...[[-g,-g],[-g,g],[g,g],[-g,-g],[g,g],[g,-g]].flatMap(([x,z])=>[x,0,z,0,1,0,0,0]));
+ lathe(solid,[[0,.06],[1.32,.06],[1.36,.1],[1.36,.86],[1.3,.9]],2,56);           // jacket
+ lathe(solid,[[1.55,.0],[1.55,.08],[0,.08]],1,56);
+ for(const[x,z]of[[-1.9,-1.4],[3.4,-1.4]]){tube(solid,[[x,0,z],[x,12.6,z]],.07,1);lathe(solid,[[.3,0],[.3,.1],[0,.1]],1,20,x,z)}
+ for(const y of[2.5,7,9.9,12.5])tube(solid,[[-1.9,y,-1.4],[3.4,y,-1.4]],.05,1);
+ for(const y of[4.75,7.05,9.3])tube(solid,[[0,y,-1.4],[0,y,-.42]],.04,1);
+ tube(solid,[[2.05,8.9,-1.4],[2.05,8.9,-.4]],.04,1);tube(solid,[[2.6,3.4,-1.4],[2.6,3.4,-.5]],.04,1);tube(solid,[[3.4,3.4,-1.4],[2.6,3.4,-1.4]],.04,1);
+ for(const y of[4.75,7.05])lathe(solid,[[.46,y-.13],[.5,y-.09],[.5,y+.09],[.46,y+.13]],1,40);
+ lathe(solid,[[0,1.36],[.99,1.36]],4,56);
+ const coil=[];for(let i=0;i<=170;i++){const t=i/170;coil.push([Math.cos(t*Math.PI*10)*.4,10.3+t*1.35,Math.sin(t*Math.PI*10)*.4])}tube(solid,[[-1.9,10.2,-.2],[-.7,10.2,0],...coil,[-.7,11.75,0],[-1.9,11.8,-.2]],.045,6,8);
+ lathe(solid,[[0,8.78],[.4,8.78]],7,32,2.05,0);lathe(solid,[[0,3.1],[.42,3.12],[.5,3.3],[.5,3.75],[0,3.75]],7,32,2.6,0);
+ for(let i=0;i<3;i++){const y=2.6+i*2.3;lathe(inner,[[.345,y],[.345,y+2.05]],3,40)}
+ lathe(glass,flask(1.1,[[.44,2.12],[.42,2.3],[.42,9.5],[.62,10],[.62,11.9],[.3,12.2],[.14,12.3],[.14,12.6]]),0,64);
+ lathe(glass,[[0,8.3],[.32,8.36],[.44,8.6],[.44,9.3],[.3,9.5],[.1,9.6],[.1,9.9]],0,40,2.05,0);
+ lathe(glass,[[0,3.02],[.44,3.06],[.56,3.3],[.56,4.3],[.3,4.55],[.1,4.6],[.1,4.8]],0,40,2.6,0);
+ tube(glass,[[.4,9.75,0],[1.2,9.95,0],[2.05,9.9,0]],.09,0,14);tube(glass,[[2.0,8.35,0],[1.5,8.05,0],[1.1,8.5,0],[.4,9.05,0]],.07,0,14);tube(glass,[[2.35,8.45,0],[2.6,7.4,0],[2.6,4.7,0]],.07,0,14)}
+const RINGS=[["T701",.55,1.37],["T703",1.36,1.08],["T709",2.45,.45],["T711",4.75,.52],["T712",7.05,.52],["T705",9.2,.45],["PDI701",6,.45],["PY23",10.05,.65],["FYI702",11.6,.65]];
+const ringMesh=on=>{const o=[];for(const[k,y,r]of RINGS)lathe(o,[[r,y-.05],[r+.05,y-.03],[r+.05,y+.03],[r,y+.05]],5,48,0,0,on.includes(k)?1:0);for(const[k,x,y]of[["PDI702",2.05,9.0],["FT704",1.3,8.28],["FT703",2.6,6.4]])lathe(o,[[.12,y-.1],[.16,y-.07],[.16,y+.07],[.12,y+.1]].map(([r,h])=>[k==="PDI702"?r+.33:r,h]),5,28,x,0,on.includes(k)?1:0);return o};
+let ringVB,ringN=0,progs,meshes,pts;
+function buf(a,use=gl.STATIC_DRAW){const vao=gl.createVertexArray(),b=gl.createBuffer();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(a),use);[[0,3,0],[1,3,12],[2,2,24]].forEach(([i,n,o])=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,32,o)});return{vao,b,n:a.length/8}}
+function setup(){progs={solid:prog(VS,FS),glass:prog(VS,GF),pts:prog(PV,PF),bg:prog(BV,BF)};meshes={solid:buf(solid),inner:buf(inner),glass:buf(glass),ring:buf(ringMesh([]),gl.DYNAMIC_DRAW)};
+ let s=7;const rnd=()=>(s=(s*16807)%2147483647)/2147483647,a=Float32Array.from({length:5700*4},rnd);const vao=gl.createVertexArray(),b=gl.createBuffer();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,a,gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,4,gl.FLOAT,false,0,0);pts={vao,n:5700}}
+function setRings(on){if(!gl)return;const a=new Float32Array(ringMesh(on));gl.bindBuffer(gl.ARRAY_BUFFER,meshes.ring.b);gl.bufferData(gl.ARRAY_BUFFER,a,gl.DYNAMIC_DRAW)}
+// ---------- camera ----------
+const cam={a:.55,h:.12,d:18.6,ta:.55,th:.12,td:18.6,s:-.03,ride:false,rp:0,idle:0};
+function persp(f,asp,n,far,sx,sy){const t=1/Math.tan(f/2);return[t/asp,0,0,0,0,t,0,0,sx,sy,(far+n)/(n-far),-1,0,0,2*far*n/(n-far),0]}
+function look(e,c,up){const z=norm(sub(e,c)),x=norm(cross(up,z)),y=cross(z,x),d=(a)=>-(a[0]*e[0]+a[1]*e[1]+a[2]*e[2]);return[x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,d(x),d(y),d(z),1]}
+function mul(a,b){const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++){let s=0;for(let k=0;k<4;k++)s+=a[k*4+r]*b[c*4+k];o[c*4+r]=s}return o}
+// ---------- the shift ----------
+const S={i:0,t:0,play:false,speed:1,done:false,called:null,wrong:0,log:[],signs:[],asked:false};
+const shift=()=>D.shifts[S.i],len=()=>shift().score.length;
+const val=(k,t)=>{const v=shift().v[k],i=clamp(Math.floor(t),0,v.length-1),j=Math.min(i+1,v.length-1);return mix(v[i],v[j],clamp(t-i,0,1))};
+const addTime=(c,s)=>{const[a,b,d]=c.split(":").map(Number),x=a*3600+b*60+d+Math.round(s);return[x/3600|0,(x/60|0)%60,x%60].map(n=>String(n%100).padStart(2,"0")).join(":")};
+const secs=t=>t*D.step,said=s=>s<90?`${Math.round(s)} seconds`:`${(s/60).toFixed(1).replace(/\.0$/,"")} minutes`;
+const mixName=m=>m.replace("batch_dist_","").replace(/^(binary|ternary)_/,"").split("+").map(x=>({"butan-1-ol":"butanol","propan-2-ol":"propanol"}[x]||x)).join(", ").replace(/, ([^,]*)$/," and $1");
+function dots(){const d=$("#dots");d.replaceChildren(...D.shifts.map((_,i)=>el("i",i===S.i?"now":S.log[i]==null?"":S.log[i]?"good":"bad")))}
+function draw(t){const s=shift(),n=len(),upto=clamp(Math.floor(t),1,n-1);
+ for(const b of boxes){const c=b.c,w=c.clientWidth,h=c.clientHeight,r=Math.min(devicePixelRatio||1,2);if(!w)continue;if(c.width!==Math.round(w*r)||c.height!==Math.round(h*r)){c.width=Math.round(w*r);c.height=Math.round(h*r)}
+  const x=c.getContext("2d");x.setTransform(r,0,0,r,0,0);x.clearRect(0,0,w,h);let lo=1e9,hi=-1e9;for(const k of b.k)for(let i=0;i<=upto;i++){const v=s.v[k][i];lo=Math.min(lo,v);hi=Math.max(hi,v)}
+  const pad=Math.max(0,b.r-(hi-lo))/2;lo-=pad;hi+=pad;const X=i=>i/(n-1)*(w-4)+2,Y=v=>h-4-(v-lo)/(hi-lo||1)*(h-8);
+  x.strokeStyle="#ffffff1c";x.beginPath();x.moveTo(0,h-1.5);x.lineTo(w,h-1.5);x.stroke();
+  if(S.done&&s.fault!=null){x.fillStyle="#ff6b9d33";x.fillRect(X(s.fault),0,X(Math.min(s.end,n-1))-X(s.fault),h-2);if(s.alarm!=null){x.fillStyle="#ffb454";x.fillRect(X(s.alarm)-1,0,2,h-2)}}
+  b.k.forEach((k,j)=>{x.strokeStyle=b.k.length>1?LINES[j]:"#f6efff";x.lineWidth=1.7;x.lineJoin="round";x.beginPath();for(let i=0;i<=upto;i++)x[i?"lineTo":"moveTo"](X(i),Y(s.v[k][i]));x.stroke();x.fillStyle=x.strokeStyle;x.beginPath();x.arc(X(upto),Y(s.v[k][upto]),2.6,0,7);x.fill()});
+  const k=b.k[b.k.length-1];b.s.innerHTML="";b.s.append(s.v[k][upto].toFixed(b.d)+" ",el("small","",b.u))}
+ $("#clock").textContent=addTime(s.clock,secs(Math.floor(t)));
+ for(const[k,g]of Object.entries(tags))g.t.textContent=S.signs.includes(k)?`${g.p[3]}: changed`:`${val(k,t).toFixed(k[0]==="F"||k==="PDI701"?2:1)} ${k[0]==="T"?"°C":k==="FYI702"?"1/s":k[0]==="F"?"kg/h":"mbar"}`}
+function marks(on){S.signs=on;setRings(on);for(const b of boxes)b.box.classList.toggle("sign",b.k.some(k=>on.includes(k)));for(const[k,g]of Object.entries(tags))g.t.classList.toggle("sign",on.includes(k))}
+function begin(i){Object.assign(S,{i,t:0,play:true,done:false,called:null,wrong:0,asked:false});marks([]);$("#card").hidden=true;$("#alarm").disabled=false;$("#pause").textContent="Pause";$("#where").textContent=`Shift ${i+1} of ${D.shifts.length}: ${mixName(shift().mixture)}`;say("Ten minutes of plant time pass in about eight seconds. Watch for a sudden change.");dots();draw(0);cv.focus({preventScroll:true})}
+const say=x=>$("#say").textContent=x;
+function card(title,parts,btn,go){const c=$("#card");c.replaceChildren(el("h2","",title),...parts);if(btn){const b=el("button","go",btn);b.onclick=go;c.append(b)}c.hidden=false;c.scrollTop=0;c.focus({preventScroll:true})}
+function ring(){const s=shift();if(!S.play||S.done)return;
+ if(s.fault==null||S.t<s.fault){S.wrong++;say(`False alarm. Nobody marked anything wrong at ${addTime(s.clock,secs(Math.floor(S.t)))}. Keep watching.`);return}
+ S.called=S.t;S.play=false;$("#alarm").disabled=true;
+ const keys=Object.keys(D.names).filter(k=>k!=="unknown"&&k!==s.family),pick=[s.family];for(const k of[...s.guess,...keys.slice(S.i%5),...keys])if(pick.length<4&&!pick.includes(k))pick.push(k);
+ pick.sort((a,b)=>D.names[a].localeCompare(D.names[b]));const box=el("div","pick");for(const k of pick){const b=el("button","",D.names[k]);b.onclick=()=>finish(k);box.append(b)}
+ card("Something is wrong. What is it?",[el("p","","Look at which instruments moved, and in what order. Then choose."),box]);marks([]);box.firstChild.focus()}
+function finish(choice){const s=shift(),n=len();S.done=true;S.play=false;say("");$("#alarm").disabled=true;
+ const right=choice===s.family,caught=S.called!=null;S.log[S.i]=s.fault==null?S.wrong===0:caught&&right;S.t=n-1;marks(s.signs);draw(S.t);dots();const parts=[];let title;
+ if(s.fault==null){title=S.wrong?"This was a normal shift":"Well judged: nothing was wrong";parts.push(el("p","",S.wrong?`You sounded ${S.wrong} false alarm${S.wrong>1?"s":""}. Normal running still wanders a little.`:"This was one of the normal runs. Leaving it alone was the right call, and the detector stayed quiet too."))}
+ else{title=!caught?`You missed it: ${D.names[s.family].toLowerCase()}`:right?`Right: ${D.names[s.family].toLowerCase()}`:`It was ${D.names[s.family].toLowerCase()}`;
+  const you=caught?secs(S.called-s.fault):null,it=s.alarm==null?null:secs(s.alarm-s.fault),top=Math.max(you||0,it||0,1),r=el("div","race");
+  for(const[a,x,c]of[["You",you,"#86dcff"],["Detector",it,"#ffb454"]]){const b=el("div");b.style.width=x==null?"4px":`${Math.max(2,x/top*100)}%`;b.style.background=x==null?"#ffffff33":c;r.append(el("span","",a),b,el("span","",x==null?"missed":`${Math.round(x)} s`))}
+  parts.push(el("p","","Time from when the experts first saw the fault to the alarm:"),r);
+  const g=s.guess[0];parts.push(el("p","",g===s.family?"The cause finder named it correctly.":`The cause finder said ${D.names[g].toLowerCase()} first${s.guess.includes(s.family)?", with the right answer in its top three":", and did not have the right answer in its top three"}.`));
+  parts.push(el("p","",`What the experimenters did: ${s.cause.replace(/;/g,"; ").replace(/\s+/g," ")}.`));if(S.wrong)parts.push(el("p","",`You also sounded ${S.wrong} false alarm${S.wrong>1?"s":""}.`));parts.push(el("p","","The three signals that moved most are lit pink on the column and the desk."))}
+ const last=S.log.filter(x=>x!=null).length>=D.shifts.length;card(title,parts,last?"See the results":"Next shift",()=>{if(last){$("#card").hidden=true;results()}else{let j=S.i;do j=(j+1)%D.shifts.length;while(S.log[j]!=null);begin(j)}})}
+$("#alarm").onclick=ring;$("#skip").onclick=()=>{if(!S.done)finish(null)};
+$("#pause").onclick=()=>{if(S.done||S.called!=null||!$("#card").hidden)return;S.play=!S.play;$("#pause").textContent=S.play?"Pause":"Carry on"};
+$("#fast").onclick=e=>{S.speed=S.speed===1?2:1;e.target.setAttribute("aria-pressed",S.speed===2)};
+function mode(r){cam.ride=r;cam.rp=0;$("#ride").setAttribute("aria-pressed",r);$("#walk").setAttribute("aria-pressed",!r)}
+$("#ride").onclick=()=>mode(true);$("#walk").onclick=()=>mode(false);
+// ---------- results and notes ----------
+const NS="http://www.w3.org/2000/svg",sv=(t,a,x)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(x!=null)e.textContent=x;return e};
+function tip(e,x){const on=ev=>{const t=$("#tip");t.textContent=x;t.hidden=false;const q=e.getBoundingClientRect(),px=ev.clientX??q.x,py=ev.clientY??q.y;t.style.left=clamp(px+14,6,innerWidth-270)+"px";t.style.top=clamp(py+14,6,innerHeight-60)+"px"},off=()=>$("#tip").hidden=true;e.addEventListener("pointermove",on);e.addEventListener("pointerleave",off)}
+function tableOf(head,rows){const w=el("div","scroll"),t=el("table"),h=el("tr");head.forEach(x=>h.append(el("th","",x)));t.append(h);rows.forEach(r=>{const q=el("tr");r.forEach(x=>q.append(el("td","",x)));t.append(q)});w.append(t);return w}
+let back;
+function sheet(name,nodes){back=document.activeElement;S.hold=true;const s=$("#sheet"),x=el("button","","Back to the column"),i=el("div","in");x.id="shut";x.onclick=shut;i.append(...nodes);s.replaceChildren(x,i);s.setAttribute("aria-label",name);s.hidden=false;s.scrollTop=0;s.focus({preventScroll:true})}
+function shut(){$("#sheet").hidden=true;$("#tip").hidden=true;S.hold=false;if(back&&back.isConnected)back.focus({preventScroll:true})}
+function results(){const o=D.ours,p=D.plain,c=D.causes,all=[...D.splits.map(s=>s.caught),o.caught],lo=Math.min(...all),hi=Math.max(...all),big=el("div","big");
+ for(const[a,b]of[[`${o.caught} of ${o.faults}`,`faults caught. Fixed limits caught ${p.caught}`],[`${Math.round(o.wait)} s`,"typical wait from the fault showing to the alarm"],[o.false_per_hour.toFixed(2),`false alarms an hour. Fixed limits gave ${p.false_per_hour.toFixed(2)}`],[`${c.three} of ${c.faults}`,`times the real cause was in the top three. Naming the three commonest gives ${c.always_three}`]]){const d=el("div");d.append(el("b","",a),b);big.append(d)}
+ const W=900,rows=D.families.filter(f=>f.family!=="unknown").sort((a,b)=>b.caught/b.faults-a.caught/a.faults||b.faults-a.faults),H=rows.length*30+10,g=sv("svg",{viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":"Faults caught by cause",style:"width:100%;min-width:560px"}),m=Math.max(...rows.map(f=>f.faults));
+ rows.forEach((f,i)=>{const y=i*30+6,k=x=>x/m*560;g.append(sv("text",{x:220,y:y+14,"text-anchor":"end"},f.name),sv("rect",{x:232,y,width:k(f.faults),height:18,rx:4,fill:"#ffffff24"}),sv("rect",{x:232,y,width:k(f.caught),height:18,rx:4,fill:"#ffb454"}),sv("text",{x:240+k(f.faults),y:y+14},`${f.caught} of ${f.faults}`));const h=sv("rect",{x:0,y:y-5,width:W,height:30,fill:"transparent"});tip(h,f.wait==null?`${f.name}: none caught in ${f.runs} runs`:`${f.name}: typical wait ${Math.round(f.wait)} seconds, seen in ${f.runs} runs`);g.append(h)});
+ const G=sv("svg",{viewBox:`0 0 ${W} 320`,role:"img","aria-label":"Faults caught against false alarms an hour",style:"width:100%;min-width:560px"}),mx=Math.max(...D.curve.map(x=>x.false_per_hour))*1.05,X=x=>60+x/mx*800,Y=y=>270-y*2.6;
+ for(const y of[0,25,50,75,100])G.append(sv("line",{x1:60,x2:870,y1:Y(y),y2:Y(y),stroke:"#ffffff1c"}),sv("text",{x:50,y:Y(y)+4,"text-anchor":"end",class:"s"},y+"%"));for(let x=0;x<=mx;x+=.5)G.append(sv("text",{x:X(x),y:290,"text-anchor":"middle",class:"s"},x));G.append(sv("text",{x:465,y:312,"text-anchor":"middle",class:"s"},"False alarms an hour"));
+ G.append(sv("path",{d:D.curve.map((q,i)=>(i?"L":"M")+X(q.false_per_hour)+" "+Y(q.share*100)).join(""),fill:"none",stroke:"#ffb454","stroke-width":2}));for(const q of D.curve){const d=sv("circle",{cx:X(q.false_per_hour),cy:Y(q.share*100),r:6,fill:"#ffb454",stroke:"#160e2c","stroke-width":2});tip(d,`Limit ${q.limit}: caught ${q.caught} of ${q.faults}, ${q.false_per_hour.toFixed(2)} false alarms an hour`);G.append(d)}
+ const f=sv("rect",{x:X(p.false_per_hour)-8,y:Y(p.share*100)-8,width:16,height:16,fill:"#86dcff"});tip(f,`Fixed limits: caught ${p.caught} of ${p.faults}, ${p.false_per_hour.toFixed(2)} false alarms an hour`);G.append(f,sv("text",{x:X(p.false_per_hour)+16,y:Y(p.share*100)+5},"Fixed limits, the usual way"),sv("text",{x:X(D.curve[1].false_per_hour)+12,y:Y(D.curve[1].share*100)+22},"This detector, at each alarm limit"));
+ const wrap=x=>{const d=el("div","scroll");d.append(x);return d},ul=(...x)=>{const u=el("ul");x.forEach(t=>u.append(el("li","",t)));return u};
+ const mine=S.log.filter(x=>x!=null).length,nodes=[el("h2","",`It catches about half the faults, and rings less than the usual limits`)];if(mine)nodes.push(el("p","",`Your score so far: ${S.log.filter(Boolean).length} of ${mine} shifts right.`));
+ nodes.push(el("p","",`Tested on ${D.runs} real runs, always at operating points it had not learnt from.`),big,el("p","",`The exact count depends on how the runs are split. Over ${all.length} different splits it caught between ${lo} and ${hi}. Alarms sounding at random would land in about ${Math.round(o.luck)} faults, so most catches are not luck.`),
+ el("h3","","What it catches"),wrap(g),el("p","","Pressure, sensor and heating faults show up fast. It never caught liquid being drawn off, and usually missed small gas leaks."),
+ el("h3","","The price of a stricter limit"),wrap(G),tableOf(["Alarm limit","Faults caught","False alarms an hour","Typical wait"],D.curve.map(q=>[q.limit,`${q.caught} of ${q.faults}`,q.false_per_hour.toFixed(2),`${Math.round(q.wait)} s`])),
+ el("h3","","What this does not show"),ul("It was not tested on a full-size plant. This column is 30 mm wide.","No saving in money or energy was measured, so none is claimed.","Several causes have fewer than ten examples, so treat those rows as hints."));sheet("Results",nodes)}
+function how(){const pre=x=>{const p=el("pre");p.textContent=x;return p},ul=(...x)=>{const u=el("ul");x.forEach(t=>u.append(el("li","",t)));return u},src=el("p");src.append("Data: ");const a=el("a","","Batch Distillation Data for Developing Machine Learning Anomaly Detection Methods");a.href="https://zenodo.org/records/25055495";src.append(a,", RPTU Kaiserslautern-Landau, CC BY 4.0. Averaged to ten seconds for this page.");
+ sheet("How it works",[el("h2","","How the detector decides"),el("p","","A batch column drifts all day as the light liquid boils away. A fixed limit cannot tell that drift from a fault, so this detector looks for sudden change instead."),
+ ul("It averages each sensor over ten seconds, then compares the last minute or less with the time before.","It divides each change by the size that change normally stays under. That size comes from normal runs only.","It sounds an alarm when two signs are too large for 30 seconds.","It suggests a cause by finding the most similar known faults at other operating points."),
+ el("p","","It does not read the heater, pump or valve settings, because those would give the answer away."),
+ el("h3","","What is real on this page"),el("p","","Every number, line and colour comes from the sensors. The colour of the vapour is the measured temperature at that height. The speed of the vapour, droplets, product and cooling water follows the pressure drop and the flow meters. The bubbles themselves are drawn, and the shapes are simplified."),
+ el("h3","","Keys"),el("p","","Space sounds the alarm. P pauses. R rides the vapour. The arrow keys turn the view, and plus and minus move closer or further."),
+ el("h3","","The checks before anything is used"),el("p","","Every count below must be zero."),pre(D.sql.checks),el("h3","","From one second to ten"),pre(D.sql.ten_seconds),src])}
+$("#openResults").onclick=results;$("#openHow").onclick=how;
+// ---------- input ----------
+const hold=new Map();let pinch=0;
+cv.addEventListener("pointerdown",e=>{hold.set(e.pointerId,[e.clientX,e.clientY]);cv.setPointerCapture(e.pointerId);cam.idle=0});
+cv.addEventListener("pointermove",e=>{const q=hold.get(e.pointerId);if(!q)return;const dx=e.clientX-q[0],dy=e.clientY-q[1];hold.set(e.pointerId,[e.clientX,e.clientY]);cam.idle=0;if(hold.size===2){const[a,b]=[...hold.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch)cam.td=clamp(cam.td*pinch/d,5,26);pinch=d}else{cam.ta-=dx*.006;cam.th=clamp(cam.th+dy*.004,-.04,1.1)}});
+for(const n of["pointerup","pointercancel"])cv.addEventListener(n,e=>{hold.delete(e.pointerId);pinch=0});
+cv.addEventListener("wheel",e=>{e.preventDefault();cam.td=clamp(cam.td*Math.exp(e.deltaY*.001),5,26);cam.idle=0},{passive:false});
+addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#sheet").hidden)return shut();if(!$("#sheet").hidden){if(e.key==="Tab"){const f=[...$("#sheet").querySelectorAll("button,a")],a=document.activeElement;if(e.shiftKey?a===f[0]||a===$("#sheet"):a===f[f.length-1]){e.preventDefault();f[e.shiftKey?f.length-1:0].focus()}}return}
+ if(e.ctrlKey||e.metaKey||e.altKey)return;const b=e.target.closest&&e.target.closest("button");if(e.key===" "&&!b){e.preventDefault();ring()}else if(e.key==="p"||e.key==="P")$("#pause").click();else if(e.key==="r"||e.key==="R")mode(!cam.ride);
+ else if(!b||e.key.startsWith("Arrow")){const k={ArrowLeft:()=>cam.ta-=.15,ArrowRight:()=>cam.ta+=.15,ArrowUp:()=>cam.th=clamp(cam.th+.08,-.04,1.1),ArrowDown:()=>cam.th=clamp(cam.th-.08,-.04,1.1),"+":()=>cam.td=clamp(cam.td*.88,5,26),"=":()=>cam.td=clamp(cam.td*.88,5,26),"-":()=>cam.td=clamp(cam.td*1.13,5,26)}[e.key];if(k&&(e.target===cv||e.target===document.body)){e.preventDefault();k();cam.idle=0}}});
+// ---------- frame ----------
+const ph=[.3,.3,.3,.3];let last=0,lost=false,shown=-1;const smooth={};
+function follow(k,x,dt){smooth[k]=smooth[k]==null?x:mix(smooth[k],x,1-Math.exp(-dt*4));return smooth[k]}
+function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000||.016);last=now;if(S.hold||document.hidden)return;const s=shift(),still=calm.matches;
+ if(S.play&&!S.done){S.t+=dt*7.5*S.speed;if(S.t>=len()-1){S.t=len()-1;finish(null)}}
+ if(Math.floor(S.t)!==shown||S.dirty){shown=Math.floor(S.t);S.dirty=false;draw(S.t)}
+ if(!gl||lost)return;
+ const tt=["T703","T709","T711","T712","T705"].map(k=>follow(k,val(k,S.t),dt)),all=["T703","T709","T711","T712","T705"].flatMap(k=>s.v[k]);if(S.range!==S.i){S.range=S.i;S.lo=Math.min(...all);S.hi=Math.max(...all)}
+ const mv=still?0:dt,boil=clamp(.35+val("PDI701",S.t)*.45,.12,2.4);ph[0]+=mv*.13*boil;ph[1]+=mv*(.04+.32*clamp(val("FT704",S.t),0,3));ph[2]+=mv*.5*clamp(val("FT703",S.t),0,3);ph[3]+=mv*.05*clamp(val("FYI702",S.t),0,10);
+ const r=Math.min(devicePixelRatio||1,phone()?1.5:1.75),w=Math.round(innerWidth*r),h=Math.round(innerHeight*r);if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
+ cam.idle+=dt;if(!still&&cam.idle>4&&!cam.ride)cam.ta+=dt*.05;const e=1-Math.exp(-dt*7);cam.a=mix(cam.a,cam.ta,e);cam.h=mix(cam.h,cam.th,e);cam.d=mix(cam.d,cam.td,e);
+ const small=phone(),asp=w/h,sx=small?0:cam.s=mix(cam.s,$("#card").hidden?408/innerWidth:-.03,e),sy=small?-.44:0;let eye,to,up=[0,1,0],fov=.74,near=.3;
+ if(cam.ride){cam.rp=(cam.rp+(still?0:dt*.075))%1;const u=cam.rp,y=u<.12?mix(1.55,2.5,u/.12):mix(2.5,9.6,(u-.12)/.88),a=u*9;eye=[Math.cos(a)*.07,y,Math.sin(a)*.07];to=[Math.cos(a+1)*.05,y+1.5,Math.sin(a+1)*.05];up=[Math.sin(u*5),0,Math.cos(u*5)];fov=1.5;near=.03}
+ else{const d=cam.d*(small?1.5:1)*(asp<1&&!small?1/asp:1),y=6.1+Math.sin(cam.h)*d*.75;eye=[Math.sin(cam.a)*Math.cos(cam.h)*d,Math.max(.35,y),Math.cos(cam.a)*Math.cos(cam.h)*d];to=[.55,mix(6.1,5.2,clamp((18.6-cam.d)/13,0,1)),0]}
+ const vp=mul(persp(fov,asp,near,70,sx,sy),look(eye,to,up)),ride=cam.ride?1:0;
+ gl.viewport(0,0,w,h);gl.clearColor(.03,.015,.07,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+ const use=q=>{gl.useProgram(q.p);const u=q.u;u.uVP&&gl.uniformMatrix4fv(u.uVP,false,vp);u.uEye&&gl.uniform3fv(u.uEye,eye);u.uTemp&&gl.uniform1fv(u.uTemp,tt);u.uSpan&&gl.uniform2f(u.uSpan,S.lo-1,Math.max(8,S.hi-S.lo+2));u.uT&&gl.uniform1f(u.uT,still?1:now/1000%1000);u.uIn&&gl.uniform1f(u.uIn,ride);u.uHeat&&gl.uniform1f(u.uHeat,clamp((follow("T701",val("T701",S.t),dt)-120)/420,.02,1));return u};
+ const mesh=m=>{gl.bindVertexArray(m.vao);gl.drawArrays(gl.TRIANGLES,0,m.n)};
+ gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);gl.disable(gl.DEPTH_TEST);let u=use(progs.bg);gl.uniform2f(u.uLook,cam.a,cam.h);gl.uniform1f(u.uAsp,asp);gl.bindVertexArray(pts.vao);gl.drawArrays(gl.TRIANGLES,0,3);
+ gl.enable(gl.DEPTH_TEST);gl.depthMask(true);use(progs.solid);if(!ride){mesh(meshes.solid);mesh(meshes.ring)}mesh(meshes.inner);
+ gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.depthMask(false);
+ // vapour glows through the packing, so it is drawn without the depth test inside the glass
+ u=use(progs.pts);gl.uniform4fv(u.uPh,ph);gl.uniform1f(u.uPx,h/Math.tan(fov/2)*.5);gl.uniform1f(u.uFill,clamp(val("FT704",S.t)*2.5,0,1));if(!ride)gl.disable(gl.DEPTH_TEST);gl.bindVertexArray(pts.vao);gl.drawArrays(gl.POINTS,0,pts.n);gl.enable(gl.DEPTH_TEST);
+ if(!ride){use(progs.glass);mesh(meshes.glass)}
+ gl.depthMask(true);
+ const show=small?["T703","T705"]:Object.keys(tags),clear=$("#card").hidden;for(const[k,g]of Object.entries(tags)){const[x,y,z]=g.p,c=[0,1,3].map(i=>vp[i]*x+vp[4+i]*y+vp[8+i]*z+vp[12+i]),px=(c[0]/c[2]*.5+.5)*innerWidth,py=(.5-c[1]/c[2]*.5)*innerHeight,on=!ride&&c[2]>0&&(show.includes(k)||S.signs.includes(k))&&(clear||S.signs.includes(k))&&px>4&&px<innerWidth-(small?90:470)&&py>(small?74:8)&&py<innerHeight*(small?.48:1)-24;
+  g.t.hidden=!on;if(on)g.t.style.transform=`translate(${Math.round(x<0?px-g.t.offsetWidth:px)}px,${Math.round(py-11)}px)`}}
+if(gl){try{setup()}catch(e){console.error(e);lost=true}cv.addEventListener("webglcontextlost",e=>{e.preventDefault();lost=true});cv.addEventListener("webglcontextrestored",()=>{setup();setRings(S.signs);lost=false})}
+if(!gl||lost)say("This browser cannot draw the 3D column. The desk and the results still work.");
+addEventListener("resize",()=>S.dirty=true);
+$("#where").textContent=`${D.shifts.length} shifts, all from real runs`;$("#alarm").disabled=true;dots();draw(0);
+card("You have the night shift",[el("p","","This glass column boils a mixture of alcohols and splits it by boiling point. Hot vapour climbs, cool liquid runs back down."),el("p","","Its real sensors are on the desk. When something changes suddenly, sound the alarm and name the cause. A detector is watching the same numbers. Most shifts have a fault, but not all.")],"Start the shift",()=>begin(0));
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
