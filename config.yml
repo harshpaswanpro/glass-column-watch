@@ -1,0 +1,36 @@
+data: data
+step: 10                # seconds in one tick
+
+# Sensors the detector may look at, with the smallest movement that counts as real.
+# The floors follow the accuracy the plant's owners give for each kind of sensor.
+# Heater, pump and valve settings are left out on purpose: reading them would give the answer away.
+sensors:
+  T701: 0.95            # heating jacket, lower part, C
+  T702: 0.95            # heating jacket, upper part, C
+  T703: 0.1             # boiling liquid, C
+  T704: 0.95            # jacket of section 1, C
+  T706: 0.95            # jacket of section 2, C
+  T708: 0.95            # jacket of section 3, C
+  T709: 0.1             # below section 1, C
+  T711: 0.1             # between sections 1 and 2, C
+  T712: 0.1             # between sections 2 and 3, C
+  T705: 0.1             # top of the column, C
+  FT703: 0.02           # product drawn off, kg/h
+  FT704: 0.02           # reflux sent back, kg/h
+  PDI701: 0.05          # pressure drop over the column, mbar
+  PDI702: 0.05          # level in the reflux drum, mbar
+  PY23: 0.5             # pressure at the top, mbar
+  FYI702: 0.7           # cooling water, 1/s
+
+warm_up: 30             # ticks at the start of a run with no alarms
+hold: 3                 # ticks in a row before an alarm sounds
+folds: 5                # operating points are split into this many groups
+seed: 1
+other_splits: 5         # repeat the test this many times with the groups drawn differently
+
+# "glasscolumn run" picks one of each, using only the groups it is not being tested on.
+recent: [3, 6]          # ticks averaged as "now"
+before: [30, 60, 180]   # ticks averaged as "a while ago"
+agree: [2]              # signs that must change together, so one odd reading is never enough
+limit: [0.8, 1.0, 1.2, 1.4, 1.7, 2.0, 2.5]
+false_alarms: 0.5       # most false alarms an hour accepted when picking
