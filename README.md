@@ -1,5 +1,7 @@
 # Glass Column Watch
 
+> **Can sensors catch a distillation fault early?** The detector catches 82 of 157 faults on a real glass column. Fixed limits catch 47.
+
 Spots faults on a real distillation column from its sensors, and suggests what went wrong.
 
 **[Take the night shift](https://harshpaswanpro.github.io/glass-column-watch/)**: stand beside the glowing column, ride up inside it with the vapour, and try to beat the detector.
@@ -83,3 +85,5 @@ With Docker: `docker build -t glasscolumn . && docker run --rm glasscolumn`
 [Batch Distillation Data for Developing Machine Learning Anomaly Detection Methods](https://zenodo.org/records/25055495), RPTU Kaiserslautern-Landau, CC BY 4.0. See [data/README.md](data/README.md) for what was changed.
 
 The code is under the MIT licence.
+
+**[See all my projects](https://harshpaswanpro.github.io/)** in one room.
